@@ -471,7 +471,7 @@ class IndexController extends Controller
                     $year,
                     $monthName,
                     $scope === 'week' ? $currentWeek : '-',
-                    $scope === 'week' ? 'Sin reporte en semana actual' : 'Sin reportes en el mes',
+                    $scope === 'week' ? 'Sin registro en semana actual' : 'Sin registro en el mes',
                 ];
             }
         }
@@ -556,7 +556,7 @@ class IndexController extends Controller
                 $conSemana = isset($w->$fw) && $w->$fw != -1;
 
                 $promedio = $countAll > 0 ? round($sumAll / $countAll, 2) : 0;
-                $estado = ($promedio < 0.5 || $promedio > 5) ? 'Inadecuado' : 'Bueno';
+                $estado = $promedio < 0.5 ? 'Inadecuado' : 'Bueno';
 
                 $incluir = ($scope === 'week') ? $conSemana : $conMes;
 
@@ -637,30 +637,18 @@ class IndexController extends Controller
 
             // Determinar color según rangos específicos de MCR
             $color = '#808080'; // Gris por defecto (sin datos)
-            $status = 'Sin datos';
+            $status = 'Sin registro';
             $description = "No hay registros de la semana {$week}";
             
             if ($hasData && $weekValue > 0) {
-                if ($weekValue < 0.3) {
-                    $color = '#FF0000'; // 🔴 Rojo - CRÍTICO
-                    $status = 'CRÍTICO';
-                    $description = 'Por debajo del mínimo absoluto - Riesgo microbiológico muy alto';
-                } elseif ($weekValue >= 0.3 && $weekValue < 0.5) {
-                    $color = '#FF8C00'; // 🟠 Naranja - DEFICIENTE
-                    $status = 'DEFICIENTE';
-                    $description = 'Entre mínimo absoluto y obligatorio - Requiere acciones correctivas';
-                } elseif ($weekValue >= 0.5 && $weekValue <= 2.0) {
-                    $color = '#00FF00'; // 🟢 Verde - ÓPTIMO
-                    $status = 'ÓPTIMO';
-                    $description = 'Rango operacional ideal - Cumple normativa peruana';
-                } elseif ($weekValue > 2.0 && $weekValue <= 5.0) {
-                    $color = '#0000FF'; // 🔵 Azul - ALTO
-                    $status = 'ALTO';
-                    $description = 'Nivel alto pero dentro de norma - Monitorear sabor/olor';
-                } else { // > 5.0
-                    $color = '#800080'; // 🟣 Morado - EXCESIVO
-                    $status = 'EXCESIVO';
-                    $description = 'Excede límite máximo - Incumple DS 031-2010-SA';
+                if ($weekValue < 0.5) {
+                    $color = '#FF0000'; // Rojo - INADECUADO
+                    $status = 'INADECUADO';
+                    $description = 'Por debajo del mínimo obligatorio - Requiere acciones correctivas';
+                } else {
+                    $color = '#00FF00'; // Verde - BUENO
+                    $status = 'BUENO';
+                    $description = 'Cumple normativa peruana';
                 }
             }
 

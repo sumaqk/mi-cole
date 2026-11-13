@@ -489,30 +489,18 @@ class InstitutionController extends Controller
 
 			// Determinar color según rangos específicos de MCR
 			$color = '#808080'; // Gris por defecto (sin datos)
-			$status = 'Sin datos';
+			$status = 'Sin registro';
 			$description = "No hay registros de la semana {$week}";
 
 			if ($hasData && $weekValue > 0) {
-				if ($weekValue < 0.3) {
-					$color = '#FF0000'; // Rojo: crítico
-					$status = 'Crítico';
-					$description = 'Riesgo microbiológico muy alto';
-				} elseif ($weekValue >= 0.3 && $weekValue < 0.5) {
-					$color = '#FF8C00'; // Naranja: deficiente
-					$status = 'Deficiente';
+				if ($weekValue < 0.5) {
+					$color = '#FF0000'; // Rojo: inadecuado
+					$status = 'Inadecuado';
 					$description = 'Requiere acciones correctivas';
-				} elseif ($weekValue >= 0.5 && $weekValue <= 2.0) {
-					$color = '#00FF00'; // Verde: óptimo
-					$status = 'Óptimo';
-					$description = 'Cumple normativa peruana';
-				} elseif ($weekValue > 2.0 && $weekValue <= 5.0) {
-					$color = '#0000FF'; // Azul: alto
-					$status = 'Alto';
-					$description = 'Monitorear sabor/olor';
 				} else {
-					$color = '#800080'; // Púrpura: excesivo
-					$status = 'Excesivo';
-					$description = 'Incumple DS 031-2010-SA';
+					$color = '#00FF00'; // Verde: bueno
+					$status = 'Bueno';
+					$description = 'Cumple normativa peruana';
 				}
 			}
 
@@ -633,7 +621,7 @@ class InstitutionController extends Controller
 		$records = $recQ->get(['resultW1', 'resultW2', 'resultW3', 'resultW4', 'resultW5']);
 
 		$measuredCount = 0; $safeCount = 0;
-		$criticalCount = 0; $deficientCount = 0; $optimalCount = 0; $highCount = 0; $excessiveCount = 0;
+		$deficientCount = 0; $optimalCount = 0;
 
 		// Sin promedios: una semana mala no se compensa con una buena. Con semana elegida se usa
 		// esa medición; en el mes completo el colegio se clasifica por su peor medición y solo
@@ -650,15 +638,13 @@ class InstitutionController extends Controller
 			if (!$vals) continue;
 
 			$measuredCount++;
-			if (collect($vals)->every(fn($v) => $v >= 0.5 && $v <= 5)) $safeCount++;
-
-			$min = min($vals);
-			$max = max($vals);
-			if ($min < 0.3)      $criticalCount++;
-			elseif ($min < 0.5)  $deficientCount++;
-			elseif ($max > 5.0)  $excessiveCount++;
-			elseif ($max > 2.0)  $highCount++;
-			else                 $optimalCount++;
+			// DS 031-2010-SA: solo dos estados, bueno desde 0.5 mg/L e inadecuado por debajo
+			if (min($vals) < 0.5) {
+				$deficientCount++;
+			} else {
+				$optimalCount++;
+				$safeCount++;
+			}
 		}
 
 		$safePct = $measuredCount > 0 ? (int)round(($safeCount / $measuredCount) * 100) : null;
@@ -669,11 +655,8 @@ class InstitutionController extends Controller
 			'coverage_pct'            => $coveragePct,
 			'total_provinces'         => $totalProvinces,
 			'total_ugels'             => $totalUgels,
-			'critical_count'          => $criticalCount,
 			'deficient_count'         => $deficientCount,
 			'optimal_count'           => $optimalCount,
-			'high_count'              => $highCount,
-			'excessive_count'         => $excessiveCount,
 			'safe_pct'                => $safePct,
 			'never_reported_count'    => $neverReportedCount,
 			'trend_coverage_pct'      => $trendCoveragePct,
@@ -820,22 +803,25 @@ class InstitutionController extends Controller
 	}
 
 	// Por semana, cuántos colegios cayeron en cada rango de cloro (sin promediar: un colegio
-	// crítico no se compensa con otro óptimo). Si un colegio tiene varias filas en el mes se
-	// usa la más reciente. safe_pct del mes: colegios cuyas mediciones fueron TODAS 0.5–5 mg/L.
+	// deficiente no se compensa con otro óptimo). Si un colegio tiene varias filas en el mes se
+	// usa la más reciente. safe_pct del mes: colegios cuyas mediciones fueron TODAS >= 0.5 mg/L.
 	private function weeklyBands($rows): array
 	{
 		$rows  = collect($rows)->sortByDesc('updated_at')->unique('idInstitution');
 		$weeks = [];
 		for ($w = 1; $w <= 5; $w++) {
-			$bands = ['critical' => 0, 'deficient' => 0, 'optimal' => 0, 'high' => 0, 'excessive' => 0];
+			$bands = ['deficient' => 0, 'optimal' => 0];
 			$count = 0;
+			$sum   = 0;
 			foreach ($rows as $r) {
 				$v = $r->{"resultW{$w}"};
 				if ($v === null || (float)$v < 0) continue;
 				$bands[$this->chlorineBand((float)$v)]++;
 				$count++;
+				$sum += (float)$v;
 			}
-			$weeks[] = ['week' => $w, 'count' => $count, 'bands' => $bands];
+			// value: cloro residual promedio (mg/L) de la semana; es lo que dibuja el gráfico MCR
+			$weeks[] = ['week' => $w, 'count' => $count, 'bands' => $bands, 'value' => $count > 0 ? round($sum / $count, 2) : null];
 		}
 
 		$measured = 0; $safe = 0;
@@ -844,7 +830,7 @@ class InstitutionController extends Controller
 				->filter(fn($v) => $v !== null && (float)$v >= 0)->map(fn($v) => (float)$v);
 			if ($vals->isEmpty()) continue;
 			$measured++;
-			if ($vals->every(fn($v) => $v >= 0.5 && $v <= 5)) $safe++;
+			if ($vals->every(fn($v) => $v >= 0.5)) $safe++;
 		}
 
 		return [
@@ -867,11 +853,7 @@ class InstitutionController extends Controller
 
 	private function chlorineBand(float $v): string
 	{
-		if ($v < 0.3)  return 'critical';
-		if ($v < 0.5)  return 'deficient';
-		if ($v <= 2.0) return 'optimal';
-		if ($v <= 5.0) return 'high';
-		return 'excessive';
+		return $v < 0.5 ? 'deficient' : 'optimal';
 	}
 
 	public function getPublicInstitutionTrend(Request $request)

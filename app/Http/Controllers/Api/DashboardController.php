@@ -69,10 +69,33 @@ class DashboardController extends Controller
 
         $listTWater = $q->orderByDesc('twater.updated_at')->get();
 
+        // Última medición del mes anterior: sin ella la semana 1 no tiene contra qué compararse
+        $prevTs   = strtotime(sprintf('%04d-%02d-01 -1 month', $year, (int)$selectedMonth));
+        $prevRows = DB::table('twater')
+            ->where('month', $this->months[(int)date('n', $prevTs) - 1])
+            ->whereYear('created_at', (int)date('Y', $prevTs))
+            ->orderBy('updated_at')
+            ->get(['idInstitution', 'resultW1', 'resultW2', 'resultW3', 'resultW4', 'resultW5']);
+        $prevLast = [];
+        foreach ($prevRows as $p) {
+            for ($w = 5; $w >= 1; $w--) {
+                $v = $p->{"resultW{$w}"};
+                if ($v !== null && (float)$v >= 0) { $prevLast[$p->idInstitution] = (float)$v; break; }
+            }
+        }
+        foreach ($listTWater as $r) {
+            $r->prev_month_last = $prevLast[$r->id] ?? null;
+        }
+
         // Denominador del "% que reportó": todos los colegios activos del alcance del usuario,
         // no solo los que tienen fila en twater este mes
         $instQ = DB::table('tinstitution')
-            ->select(['tinstitution.idInstitution as id', 'tugel.name as ugel', 'tdistrict.name as distrito', 'tprovince.name as provincia'])
+            ->select([
+                'tinstitution.idInstitution as id', 'tinstitution.name as nombre', 'tinstitution.lender as prestador',
+                'tugel.name as ugel', 'tdistrict.name as distrito', 'tprovince.name as provincia',
+                // El filtro "sin registro" lista también colegios sin fila este mes y necesita su último reporte real
+                DB::raw('(SELECT MAX(s.updated_at) FROM twater s WHERE s.idInstitution = tinstitution.idInstitution AND (s.resultW1 >= 0 OR s.resultW2 >= 0 OR s.resultW3 >= 0 OR s.resultW4 >= 0 OR s.resultW5 >= 0)) as last_reported_at'),
+            ])
             ->leftJoin('tugel', 'tinstitution.idUgel', '=', 'tugel.idUgel')
             ->join('tdistrict', 'tinstitution.idDistrict', '=', 'tdistrict.idDistrict')
             ->join('tprovince', 'tdistrict.idProvince', '=', 'tprovince.idProvince')
@@ -173,7 +196,7 @@ class DashboardController extends Controller
                     $inst->tdistrict->tprovince->name ?? '', $inst->tdistrict->name ?? '',
                     $year, $monthName,
                     $scope === 'week' ? $week : '-',
-                    $scope === 'week' ? 'Sin reporte en semana actual' : 'Sin reportes en el mes',
+                    $scope === 'week' ? 'Sin registro en semana actual' : 'Sin registro en el mes',
                 ];
             }
         }
@@ -223,7 +246,7 @@ class DashboardController extends Controller
             $conSemana = isset($w->$fw) && $w->$fw != -1;
             if (!(($scope === 'week') ? $conSemana : $conMes)) continue;
             $promedio = $countAll > 0 ? round($sumAll / $countAll, 2) : 0;
-            $estado   = ($promedio < 0.5 || $promedio > 5) ? 'Inadecuado' : 'Bueno';
+            $estado   = $promedio < 0.5 ? 'Inadecuado' : 'Bueno';
             $rows[] = [
                 $inst->tugel->name ?? 'Sin UGEL', $inst->name, $inst->lender,
                 $inst->tdistrict->tprovince->name ?? '', $inst->tdistrict->name ?? '',
@@ -352,7 +375,7 @@ class DashboardController extends Controller
                 $w->resultW5 != -1 ? number_format($w->resultW5, 1, '.') : '-',
                 $promedio ?? '-',
                 $ultima ?? '-',
-                $promedio === null ? 'Sin reportes' : (($promedio < 0.5 || $promedio > 5) ? 'Inadecuado' : 'Bueno'),
+                $promedio === null ? 'Sin registro' : ($promedio < 0.5 ? 'Inadecuado' : 'Bueno'),
             ];
         }
 
@@ -363,6 +386,22 @@ class DashboardController extends Controller
         };
 
         return Excel::download(new DataExport($data), $filename);
+    }
+
+    /**
+     * Años con al menos una medición real (-1 = semana sin registro): los selectores de año no ofrecen años vacíos.
+     */
+    public function years()
+    {
+        $years = TWater::where(fn($q) => $q->where('resultW1', '>=', 0)->orWhere('resultW2', '>=', 0)
+                ->orWhere('resultW3', '>=', 0)->orWhere('resultW4', '>=', 0)->orWhere('resultW5', '>=', 0))
+            ->selectRaw('DISTINCT YEAR(created_at) as y')
+            ->orderByDesc('y')
+            ->pluck('y')
+            ->map(fn($y) => (int)$y)
+            ->values();
+
+        return response()->json(['success' => true, 'data' => $years]);
     }
 
     public function exportDetailed(Request $request)
@@ -466,8 +505,7 @@ class DashboardController extends Controller
         if ($porcentaje == 0) return 'No se conoce la calidad del agua - Sin reportes';
         if ($promedio == 0)   return 'Su reporte de cloro residual quedó en inadecuado';
         if ($promedio < 0.5)  return 'Su reporte de cloro residual quedó en inadecuado - Insuficiente desinfección';
-        if ($promedio <= 5.0) return 'Su reporte muestra nivel adecuado de cloro residual';
-        return 'Su reporte de cloro residual excede niveles aceptables';
+        return 'Su reporte muestra nivel adecuado de cloro residual';
     }
 
 
@@ -550,12 +588,9 @@ class DashboardController extends Controller
     private function chlorineStatus(float $value, bool $hasData, int $week): array
     {
         if (!$hasData || $value <= 0) {
-            return ['#808080', 'Sin datos', "No hay registros de la semana {$week}"];
+            return ['#808080', 'Sin registro', "No hay registros de la semana {$week}"];
         }
-        if ($value < 0.3)  return ['#FF0000', 'CRÍTICO',    'Riesgo microbiológico muy alto'];
-        if ($value < 0.5)  return ['#FF8C00', 'DEFICIENTE', 'Requiere acciones correctivas'];
-        if ($value <= 2.0) return ['#00FF00', 'ÓPTIMO',     'Cumple normativa peruana (DS 031-2010-SA)'];
-        if ($value <= 5.0) return ['#0000FF', 'ALTO',       'Monitorear sabor/olor'];
-        return ['#800080', 'EXCESIVO', 'Excede límite máximo — incumple DS 031-2010-SA'];
+        if ($value < 0.5) return ['#FF0000', 'INADECUADO', 'Requiere acciones correctivas'];
+        return ['#00FF00', 'BUENO', 'Cumple normativa peruana (DS 031-2010-SA)'];
     }
 }

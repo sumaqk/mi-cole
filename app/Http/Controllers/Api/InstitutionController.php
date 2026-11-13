@@ -356,11 +356,8 @@ class InstitutionController extends Controller
 
         $measuredCount  = 0;
         $safeCount      = 0;
-        $criticalCount  = 0;
         $deficientCount = 0;
         $optimalCount   = 0;
-        $highCount      = 0;
-        $excessiveCount = 0;
 
         // Sin promedios: una semana mala no se compensa con una buena. Con semana elegida se usa
         // esa medición; en el mes completo el colegio se clasifica por su peor medición y solo
@@ -377,16 +374,13 @@ class InstitutionController extends Controller
             if (!$vals) continue;
 
             $measuredCount++;
-            $allSafe = collect($vals)->every(fn($v) => $v >= 0.5 && $v <= 5);
-            if ($allSafe) $safeCount++;
-
-            $min = min($vals);
-            $max = max($vals);
-            if ($min < 0.3)       $criticalCount++;
-            elseif ($min < 0.5)   $deficientCount++;
-            elseif ($max > 5.0)   $excessiveCount++;
-            elseif ($max > 2.0)   $highCount++;
-            else                  $optimalCount++;
+            // DS 031-2010-SA: solo dos estados, bueno desde 0.5 mg/L e inadecuado por debajo
+            if (min($vals) < 0.5) {
+                $deficientCount++;
+            } else {
+                $optimalCount++;
+                $safeCount++;
+            }
         }
 
         $safePct = $measuredCount > 0 ? round(($safeCount / $measuredCount) * 100) : null;
@@ -397,11 +391,8 @@ class InstitutionController extends Controller
             'coverage_pct'            => $coveragePct,
             'total_provinces'         => $totalProvinces,
             'total_ugels'             => $totalUgels,
-            'critical_count'          => $criticalCount,
             'deficient_count'         => $deficientCount,
             'optimal_count'           => $optimalCount,
-            'high_count'              => $highCount,
-            'excessive_count'         => $excessiveCount,
             'safe_pct'                => $safePct,
             'never_reported_count'    => $neverReportedCount,
             'trend_coverage_pct'      => $trendCoveragePct,
@@ -441,10 +432,18 @@ class InstitutionController extends Controller
                 ->get();
         }
 
+        // Último reporte real de cada colegio (-1 = semana sin reporte): el directorio avisa hace cuántos días no registra
+        $lastReported = TWater::where(fn($q) => $q->where('resultW1', '>=', 0)->orWhere('resultW2', '>=', 0)
+                ->orWhere('resultW3', '>=', 0)->orWhere('resultW4', '>=', 0)->orWhere('resultW5', '>=', 0))
+            ->groupBy('idInstitution')
+            ->selectRaw('idInstitution, MAX(updated_at) as last_reported_at')
+            ->pluck('last_reported_at', 'idInstitution');
+
         return response()->json([
             'success'           => true,
             'groupBy'           => $groupBy,
             'data'              => $result,
+            'lastReported'      => $lastReported,
             'totalInstitutions' => TInstitution::where('status', 'Activo')->count(),
         ]);
     }
@@ -624,13 +623,10 @@ class InstitutionController extends Controller
     private function chlorineStatus(float $value, bool $hasData, int $week): array
     {
         if (!$hasData || $value <= 0) {
-            return ['#808080', 'Sin datos', "No hay registros de la semana {$week}"];
+            return ['#808080', 'Sin registro', "No hay registros de la semana {$week}"];
         }
-        if ($value < 0.3)  return ['#FF0000', 'Crítico',    'Riesgo microbiológico muy alto'];
-        if ($value < 0.5)  return ['#FF8C00', 'Deficiente', 'Requiere acciones correctivas'];
-        if ($value <= 2.0) return ['#00FF00', 'Óptimo',     'Cumple normativa peruana'];
-        if ($value <= 5.0) return ['#0000FF', 'Alto',       'Monitorear sabor/olor'];
-        return ['#800080', 'Excesivo', 'Incumple DS 031-2010-SA'];
+        if ($value < 0.5) return ['#FF0000', 'Inadecuado', 'Requiere acciones correctivas'];
+        return ['#00FF00', 'Bueno', 'Cumple normativa peruana'];
     }
 
     public function publicInstitutionGallery($id)

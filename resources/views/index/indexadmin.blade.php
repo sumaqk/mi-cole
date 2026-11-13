@@ -234,7 +234,7 @@
             if ($v == -1) {
                 return 'mcr-na';
             }
-            return $v < 0.5 || $v > 5.0 ? 'mcr-bad' : 'mcr-good';
+            return $v < 0.5 ? 'mcr-bad' : 'mcr-good';
         };
     @endphp
 
@@ -259,7 +259,7 @@
 
                 <div class="col-sm-3">
                     <div class="stat-card">
-                        <p class="stat-title">Exportar instituciones sin reporte</p>
+                        <p class="stat-title">Exportar instituciones sin registro</p>
                         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
                             <a href="{{ route('water.exportNonReporting', ['scope' => 'month']) }}"
                                 class="btn btn-warning btn-sm">
@@ -446,24 +446,12 @@
                             <h5 style="margin: 0 0 15px 0;">Leyenda de Calidad del Agua (MCR - mg/L):</h5>
                             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px;">
                                 <span class="legend-item" style="display: flex; align-items: center; font-size: 13px;">
-                                    <span style="width: 18px; height: 18px; background-color: #FF0000; border-radius: 50%; margin-right: 10px; box-shadow: 0 0 8px rgba(255, 0, 0, 0.4);"></span>
-                                    <strong>CRÍTICO:</strong>&nbsp;&lt; 0.3 mg/L - Riesgo microbiológico muy alto
-                                </span>
-                                <span class="legend-item" style="display: flex; align-items: center; font-size: 13px;">
-                                    <span style="width: 18px; height: 18px; background-color: #FF8C00; border-radius: 50%; margin-right: 10px; border: 1px solid #ccc; box-shadow: 0 0 8px rgba(255, 140, 0, 0.4);"></span>
-                                    <strong>DEFICIENTE:</strong>&nbsp;0.3 - 0.5 mg/L - Requiere acciones correctivas
+                                    <span style="width: 18px; height: 18px; background-color: #FF0000; border-radius: 50%; margin-right: 10px; border: 1px solid #ccc; box-shadow: 0 0 8px rgba(255, 0, 0, 0.4);"></span>
+                                    <strong>INADECUADO:</strong>&nbsp;&lt; 0.5 mg/L - Requiere acciones correctivas
                                 </span>
                                 <span class="legend-item" style="display: flex; align-items: center; font-size: 13px;">
                                     <span style="width: 18px; height: 18px; background-color: #00FF00; border-radius: 50%; margin-right: 10px; box-shadow: 0 0 8px rgba(0, 255, 0, 0.4);"></span>
-                                    <strong>ÓPTIMO:</strong>&nbsp;0.5 - 2.0 mg/L - Cumple normativa peruana
-                                </span>
-                                <span class="legend-item" style="display: flex; align-items: center; font-size: 13px;">
-                                    <span style="width: 18px; height: 18px; background-color: #0000FF; border-radius: 50%; margin-right: 10px; box-shadow: 0 0 8px rgba(0, 0, 255, 0.4);"></span>
-                                    <strong>ALTO:</strong>&nbsp;2.0 - 5.0 mg/L - Monitorear sabor/olor
-                                </span>
-                                <span class="legend-item" style="display: flex; align-items: center; font-size: 13px;">
-                                    <span style="width: 18px; height: 18px; background-color: #800080; border-radius: 50%; margin-right: 10px; box-shadow: 0 0 8px rgba(128, 0, 128, 0.4);"></span>
-                                    <strong>EXCESIVO:</strong>&nbsp;&gt; 5.0 mg/L - Incumple DS 031-2010-SA
+                                    <strong>BUENO:</strong>&nbsp;&ge; 0.5 mg/L - Cumple normativa peruana
                                 </span>
                                 <span class="legend-item" style="display: flex; align-items: center; font-size: 13px;">
                                     <span style="width: 18px; height: 18px; background-color: #808080; border-radius: 50%; margin-right: 10px; box-shadow: 0 0 8px rgba(128, 128, 128, 0.4);"></span>

@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\UgelController;
 use App\Http\Controllers\Api\DistrictController;
 use App\Http\Controllers\Api\ContenidoController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\AguaController;
 use App\Http\Controllers\GeneralController;
 
 Route::prefix('auth')->group(function () {
@@ -61,6 +62,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('{id}', [InstitutionController::class, 'destroy']);
         Route::post('{id}/toggle-status', [InstitutionController::class, 'toggleStatus']);
         Route::post('{id}/assign-users', [InstitutionController::class, 'assignUsers']);
+        Route::get('{id}/water', [AguaController::class, 'institutionWater']);
+        Route::put('{id}/water', [AguaController::class, 'linkInstitution']);
     });
 
     Route::prefix('users')->group(function () {
@@ -111,9 +114,22 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('videos/{id}', [ContenidoController::class, 'adminVideosDelete']);
     });
 
+    // Prestadores y sistemas de agua (datos DATASS)
+    Route::prefix('agua')->group(function () {
+        Route::get('prestadores', [AguaController::class, 'prestadores']);
+        Route::post('prestadores', [AguaController::class, 'storePrestador']);
+        Route::put('prestadores/{id}', [AguaController::class, 'updatePrestador']);
+        Route::delete('prestadores/{id}', [AguaController::class, 'destroyPrestador']);
+        Route::get('sistemas', [AguaController::class, 'sistemas']);
+        Route::post('sistemas', [AguaController::class, 'storeSistema']);
+        Route::put('sistemas/{id}', [AguaController::class, 'updateSistema']);
+        Route::delete('sistemas/{id}', [AguaController::class, 'destroySistema']);
+    });
+
     Route::prefix('dashboard')->group(function () {
         Route::get('/', [DashboardController::class, 'index']);
         Route::get('map-data', [DashboardController::class, 'mapData']);
+        Route::get('years', [DashboardController::class, 'years']);
         Route::get('export-nonreporting', [DashboardController::class, 'exportNonReporting']);
         Route::get('export-withreporting', [DashboardController::class, 'exportWithReporting']);
         Route::get('export-general', [DashboardController::class, 'exportGeneral']);

@@ -804,23 +804,11 @@
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 5px;">
                     <span class="legend-item" style="display: flex; align-items: center; font-size: 11px; padding: 4px;">
                         <span style="width: 12px; height: 12px; background-color: #FF0000; border-radius: 50%; margin-right: 6px; box-shadow: 0 0 4px rgba(255, 0, 0, 0.4); flex-shrink: 0;"></span>
-                        <strong style="color: #dc2626;">CRÍTICO:</strong>&nbsp;&lt; 0.3 - Riesgo muy alto
-                    </span>
-                    <span class="legend-item" style="display: flex; align-items: center; font-size: 11px; padding: 4px;">
-                        <span style="width: 12px; height: 12px; background-color: #FF8C00; border-radius: 50%; margin-right: 6px; box-shadow: 0 0 4px rgba(255, 140, 0, 0.4); flex-shrink: 0;"></span>
-                        <strong style="color: #ea580c;">DEFICIENTE:</strong>&nbsp;0.3-0.5 - Requiere acciones
+                        <strong style="color: #dc2626;">INADECUADO:</strong>&nbsp;&lt; 0.5 - Requiere acciones
                     </span>
                     <span class="legend-item" style="display: flex; align-items: center; font-size: 11px; padding: 4px;">
                         <span style="width: 12px; height: 12px; background-color: #00FF00; border-radius: 50%; margin-right: 6px; box-shadow: 0 0 4px rgba(0, 255, 0, 0.4); flex-shrink: 0;"></span>
-                        <strong style="color: #16a34a;">ÓPTIMO:</strong>&nbsp;0.5-2.0 - Cumple normativa
-                    </span>
-                    <span class="legend-item" style="display: flex; align-items: center; font-size: 11px; padding: 4px;">
-                        <span style="width: 12px; height: 12px; background-color: #0000FF; border-radius: 50%; margin-right: 6px; box-shadow: 0 0 4px rgba(0, 0, 255, 0.4); flex-shrink: 0;"></span>
-                        <strong style="color: #2563eb;">ALTO:</strong>&nbsp;2.0-5.0 - Monitorear sabor
-                    </span>
-                    <span class="legend-item" style="display: flex; align-items: center; font-size: 11px; padding: 4px;">
-                        <span style="width: 12px; height: 12px; background-color: #800080; border-radius: 50%; margin-right: 6px; box-shadow: 0 0 4px rgba(128, 0, 128, 0.4); flex-shrink: 0;"></span>
-                        <strong style="color: #7c2d92;">EXCESIVO:</strong>&nbsp;&gt; 5.0 - Incumple DS 031
+                        <strong style="color: #16a34a;">BUENO:</strong>&nbsp;&ge; 0.5 - Cumple normativa
                     </span>
                     <span class="legend-item" style="display: flex; align-items: center; font-size: 11px; padding: 4px;">
                         <span style="width: 12px; height: 12px; background-color: #808080; border-radius: 50%; margin-right: 6px; box-shadow: 0 0 4px rgba(128, 128, 128, 0.4); flex-shrink: 0;"></span>

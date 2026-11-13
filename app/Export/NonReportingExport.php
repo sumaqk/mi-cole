@@ -22,7 +22,7 @@ class NonReportingExport implements FromArray, WithHeadings, WithColumnWidths, W
     public function headings(): array
     {
         return [
-            ["Instituciones sin reporte — {$this->title}"],
+            ["Instituciones sin registro — {$this->title}"],
             ['UGEL','Institución','Prestador','Provincia','Distrito','Periodo año','Periodo mes','Semana','Observación'],
         ];
     }

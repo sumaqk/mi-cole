@@ -218,7 +218,7 @@ class WaterDetailedExport implements FromArray, WithStyles, WithColumnWidths
                 if ($valor !== '-' && is_numeric($valor)) {
                     $valorNum = floatval($valor);
                     
-                    if ($valorNum < 0.5 || $valorNum > 1.0) {
+                    if ($valorNum < 0.5) {
                         $sheet->getStyle("{$colLetter}{$row}")->applyFromArray([
                             'font' => ['color' => ['rgb' => 'DC3545'], 'bold' => true],
                         ]);

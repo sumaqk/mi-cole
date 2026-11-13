@@ -42,11 +42,8 @@ class GeneralReportSheet implements FromArray, WithEvents, WithTitle
     public static function status(?float $v): array
     {
         if ($v === null) return ['SIN REPORTE', '64748B', 'EEF2F6'];
-        if ($v < 0.3)    return ['CRÍTICO',     'DC2626', 'FDE8E8'];
-        if ($v < 0.5)    return ['DEFICIENTE',  'EA580C', 'FFEEDD'];
-        if ($v <= 2.0)   return ['ÓPTIMO',      '16A34A', 'E3F7EA'];
-        if ($v <= 5.0)   return ['ALTO',        '2563EB', 'E3ECFD'];
-        return                  ['EXCESIVO',    '9333EA', 'F3E8FD'];
+        if ($v < 0.5)    return ['INADECUADO',  'DC2626', 'FDE8E8'];
+        return                  ['BUENO',       '16A34A', 'E3F7EA'];
     }
 
     public function registerEvents(): array
@@ -69,13 +66,13 @@ class GeneralReportSheet implements FromArray, WithEvents, WithTitle
 
             $sub = 'Generado el ' . date('d/m/Y H:i')
                 . ($this->refWeek ? " · Estado actual según semana {$this->refWeek}" : ' · Estado actual según último reporte del mes')
-                . " · Total: {$total} · Con reporte: {$withRep} · Sin reporte: " . ($total - $withRep);
+                . " · Total: {$total} · Con registro: {$withRep} · Sin registro: " . ($total - $withRep);
             $sh->setCellValue('A2', $sub);
             $sh->mergeCells("A2:{$last}2");
             $sh->getStyle('A2')->getFont()->setItalic(true)->setSize(10)->getColor()->setRGB('475569');
 
             // Leyenda de colores
-            $legend = [[null, 'Sin reporte'], [0.1, '< 0.3 Crítico'], [0.4, '0.3–0.5 Deficiente'], [1.0, '0.5–2 Óptimo'], [3.0, '2–5 Alto'], [6.0, '> 5 Excesivo']];
+            $legend = [[null, 'Sin registro'], [0.4, '< 0.5 Inadecuado'], [1.0, '≥ 0.5 Bueno']];
             $col = 'A';
             foreach ($legend as [$v, $txt]) {
                 [, $fg, $bg] = self::status($v);
@@ -151,7 +148,7 @@ class GeneralReportSheet implements FromArray, WithEvents, WithTitle
             $sr = $lastRow + 2;
             $sh->setCellValue("A{$sr}", 'Resumen por estado actual');
             $sh->getStyle("A{$sr}")->getFont()->setBold(true)->getColor()->setRGB(self::NAVY);
-            foreach ([null, 0.1, 0.4, 1.0, 3.0, 6.0] as $v) {
+            foreach ([null, 0.4, 1.0] as $v) {
                 $sr++;
                 [$label, $fg, $bg] = self::status($v);
                 $sh->setCellValue("A{$sr}", $label);

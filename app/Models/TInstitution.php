@@ -23,7 +23,9 @@ class TInstitution extends Model
         'idDistrict',
         'idUgel',
         'latitude',
-        'longitude'
+        'longitude',
+        'idPrestador',
+        'idSistema'
     ];
 
     public function tDistrict()
@@ -39,6 +41,16 @@ class TInstitution extends Model
     public function tWater()
     {
         return $this->hasMany(TWater::class, 'idInstitution');
+    }
+
+    public function tPrestador()
+    {
+        return $this->belongsTo(TPrestador::class, 'idPrestador', 'idPrestador');
+    }
+
+    public function tSistemaAgua()
+    {
+        return $this->belongsTo(TSistemaAgua::class, 'idSistema', 'idSistema');
     }
 
     public function tUgel()
