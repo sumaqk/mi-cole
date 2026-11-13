@@ -57,9 +57,9 @@ class AguaController extends Controller
 
     public function prestadores()
     {
-        $data = TPrestador::withCount(['tSistemaAgua as sistemas_count', 'tInstitution as instituciones_count'])
-            ->orderBy('name')
-            ->get();
+        $data = TPrestador::withCount('tSistemaAgua as sistemas_count')->orderBy('name')->get();
+        $counts = $this->institutionCounts('idPrestador');
+        $data->each(fn ($p) => $p->instituciones_count = $counts[$p->idPrestador] ?? 0);
 
         return response()->json(['success' => true, 'data' => $data]);
     }
@@ -108,12 +108,22 @@ class AguaController extends Controller
 
     public function sistemas()
     {
-        $data = TSistemaAgua::with('tPrestador:idPrestador,name')
-            ->withCount('tInstitution as instituciones_count')
-            ->orderBy('name')
-            ->get();
+        $data = TSistemaAgua::with('tPrestador:idPrestador,name')->orderBy('name')->get();
+        $counts = $this->institutionCounts('idSistema');
+        $data->each(fn ($s) => $s->instituciones_count = $counts[$s->idSistema] ?? 0);
 
         return response()->json(['success' => true, 'data' => $data]);
+    }
+
+    // tinstitution está en utf8mb4_general_ci y las tablas de agua en unicode_ci: un withCount las compara
+    // en SQL y MySQL da "Illegal mix of collations". Contando aparte no se cruzan columnas.
+    private function institutionCounts(string $column): array
+    {
+        return TInstitution::whereNotNull($column)
+            ->groupBy($column)
+            ->pluck(DB::raw('count(*)'), $column)
+            ->map(fn ($n) => (int) $n)
+            ->all();
     }
 
     public function storeSistema(Request $request)
