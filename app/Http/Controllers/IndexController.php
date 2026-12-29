@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TVideo;
 use App\Models\TContent;
 use App\Models\TGallery;
+use App\Models\TGaleria;
 use App\Models\TUser;
 use App\Models\TProvince;
 use Illuminate\Support\Carbon;
@@ -62,7 +63,7 @@ class IndexController extends Controller
 
 	public function actionRutaAguaAbancay()
 	{
-		return view('home/ruta_agua_abancay');
+		return view('home/ruta_agua_abancay', ['galerias' => TGaleria::publicadas()->get()]);
 	}
 
 	// public function actioncontent()

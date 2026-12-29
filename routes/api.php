@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\DistrictController;
 use App\Http\Controllers\Api\ContenidoController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\AguaController;
+use App\Http\Controllers\Api\GaleriaController;
 use App\Http\Controllers\GeneralController;
 
 Route::prefix('auth')->group(function () {
@@ -27,6 +28,8 @@ Route::prefix('public')->group(function () {
     Route::get('district-chart', [InstitutionController::class, 'publicDistrictChart']);
     Route::get('map-data', [InstitutionController::class, 'publicMapData']);
     Route::get('institutions', [InstitutionController::class, 'publicInstitutions']);
+    Route::get('galerias', [GaleriaController::class, 'publicIndex']);
+    Route::get('galerias/{id}', [GaleriaController::class, 'publicShow']);
     Route::get('gallery', [InstitutionController::class, 'publicGallery']);
     Route::get('institutions/{id}/gallery', [InstitutionController::class, 'publicInstitutionGallery']);
     Route::get('institutions/{id}/records', [InstitutionController::class, 'publicInstitutionRecords']);
@@ -112,6 +115,20 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('videos', [ContenidoController::class, 'adminVideosStore']);
         Route::put('videos/{id}', [ContenidoController::class, 'adminVideosUpdate']);
         Route::delete('videos/{id}', [ContenidoController::class, 'adminVideosDelete']);
+    });
+
+    // Galerías de fotos (el controlador exige rol Súper usuario)
+    Route::prefix('galerias')->group(function () {
+        Route::get('/', [GaleriaController::class, 'index']);
+        Route::post('/', [GaleriaController::class, 'store']);
+        Route::get('{id}', [GaleriaController::class, 'show']);
+        Route::put('{id}', [GaleriaController::class, 'update']);
+        Route::delete('{id}', [GaleriaController::class, 'destroy']);
+        Route::post('{id}/cover', [GaleriaController::class, 'setCover']);
+        Route::post('{id}/order', [GaleriaController::class, 'reorder']);
+        Route::post('{id}/fotos', [GaleriaController::class, 'storeFoto']);
+        Route::put('{id}/fotos/{fotoId}', [GaleriaController::class, 'updateFoto']);
+        Route::delete('{id}/fotos/{fotoId}', [GaleriaController::class, 'destroyFoto']);
     });
 
     // Prestadores y sistemas de agua (datos DATASS)

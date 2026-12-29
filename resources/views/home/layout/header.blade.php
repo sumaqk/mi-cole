@@ -891,7 +891,7 @@
                                 <i class="fas fa-images mr-2"></i>Medición de cloro
                             </a>
                             <a href="{{ route('home.ruta_agua_abancay') }}" class="dropdown-simple-item" onclick="closeMobileMenu()">
-                                <i class="fas fa-route mr-2"></i>Ruta del Agua Abancay
+                                <i class="fas fa-route mr-2"></i>Rutas del Agua
                             </a>
                         </div>
                     </div>

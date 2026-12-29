@@ -11,6 +11,9 @@
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
+    # Paginas del sitio que se llaman igual que una carpeta de imagenes (sin esto: 403 al abrirlas directo)
+    RewriteRule ^(galeria|nosotros)/?$ index.php [L]
+
     # Redirect Trailing Slashes If Not A Folder...
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_URI} (.+)/$

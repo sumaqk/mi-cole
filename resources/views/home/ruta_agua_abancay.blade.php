@@ -243,6 +243,7 @@
 
     .slider-dots {
         display: flex;
+        flex-wrap: wrap;
         justify-content: center;
         gap: 10px;
         margin-top: 25px;
@@ -312,142 +313,51 @@
     <div class="header-content">
         <div class="water-icon"></div>
         <h1 class="text-white font-weight-bold mb-3" style="font-size: 2.5rem;">
-            Ruta del Agua en Abancay
+            Rutas del Agua
         </h1>
         <p class="text-white h4 mb-0">
-            Conoce el recorrido del agua en nuestra ciudad
+            Conoce el recorrido del agua en nuestra región
         </p>
     </div>
 </div>
 <div class="elegant-container mt-0 mb-0 pt-0 pb-0">
-    <!-- Slider para Alumnos -->
-    <div class="slider-container">
-        <div class="slider-header">
-            <h2>Ruta del Agua - Alumnos</h2>
-        </div>
-        <div class="slider-content">
-            <div class="image-slider" id="slider-alumnos">
-                <div class="slider-wrapper" id="slider-wrapper-alumnos">
-                    @php
-                        $alumnosImages = [];
-                        $imageNumbers = [
-                            3,
-                            4,
-                            5,
-                            6,
-                            7,
-                            8,
-                            9,
-                            10,
-                            11,
-                            12,
-                            13,
-                            14,
-                            15,
-                            16,
-                            17,
-                            18,
-                            19,
-                            21,
-                            22,
-                            23,
-                            24,
-                            25,
-                        ];
-
-                        foreach ($imageNumbers as $num) {
-                            $imagePath = "img/rutas/abancay/rutaaguaalumnos/{$num}.jpg";
-                            if (file_exists(public_path($imagePath))) {
-                                $alumnosImages[] = $imagePath;
-                            }
-                        }
-                    @endphp
-
-                    @foreach ($alumnosImages as $index => $image)
-                        <div class="slide">
-                            <img src="{{ asset($image) }}" alt="Ruta del Agua Alumnos {{ $index + 1 }}"
-                                loading="lazy">
-                            <div class="slide-overlay">
-                                <div class="slide-title">Etapa {{ $index + 1 }} - Estudiantes</div>
-                                <div class="slide-description">Los estudiantes aprenden sobre el ciclo del agua y su
-                                    importancia en nuestra comunidad.</div>
+    @foreach ($galerias as $galeria)
+        <div class="slider-container">
+            <div class="slider-header">
+                <h2>{{ $galeria->title }}</h2>
+            </div>
+            <div class="slider-content">
+                <div class="image-slider" id="slider-{{ $galeria->id }}">
+                    <div class="slider-wrapper" id="slider-wrapper-{{ $galeria->id }}">
+                        @foreach ($galeria->fotos as $foto)
+                            <div class="slide">
+                                <img src="{{ asset($foto->path) }}" alt="{{ $foto->caption ?? $galeria->title . ' ' . $loop->iteration }}"
+                                    loading="lazy">
+                                <div class="slide-overlay">
+                                    <div class="slide-title">{{ $foto->caption ?? 'Etapa ' . $loop->iteration . ($galeria->audience ? ' - ' . $galeria->audience : '') }}</div>
+                                    <div class="slide-description">{{ $galeria->description }}</div>
+                                </div>
                             </div>
-                        </div>
-                    @endforeach
+                        @endforeach
+                    </div>
+
+                    @if ($galeria->fotos->count() > 1)
+                        <button class="slider-controls prev-btn" onclick="moveSlider({{ $galeria->id }}, -1)">‹</button>
+                        <button class="slider-controls next-btn" onclick="moveSlider({{ $galeria->id }}, 1)">›</button>
+                    @endif
                 </div>
 
-                @if (count($alumnosImages) > 1)
-                    <button class="slider-controls prev-btn" onclick="moveSlider('alumnos', -1)">‹</button>
-                    <button class="slider-controls next-btn" onclick="moveSlider('alumnos', 1)">›</button>
+                @if ($galeria->fotos->count() > 1)
+                    <div class="slider-dots" id="dots-{{ $galeria->id }}">
+                        @foreach ($galeria->fotos as $foto)
+                            <span class="dot {{ $loop->first ? 'active' : '' }}"
+                                onclick="goToSlide({{ $galeria->id }}, {{ $loop->index }})"></span>
+                        @endforeach
+                    </div>
                 @endif
             </div>
-
-            @if (count($alumnosImages) > 1)
-                <div class="slider-dots" id="dots-alumnos">
-                    @for ($i = 0; $i < count($alumnosImages); $i++)
-                        <span class="dot {{ $i === 0 ? 'active' : '' }}"
-                            onclick="goToSlide('alumnos', {{ $i }})"></span>
-                    @endfor
-                </div>
-            @endif
-{{-- 
-            <div class="slider-info">
-                <strong>{{ count($alumnosImages) }}</strong> imágenes disponibles del recorrido con estudiantes
-            </div> --}}
         </div>
-    </div>
-
-    <!-- Slider para Docentes -->
-    <div class="slider-container">
-        <div class="slider-header">
-            <h2>Ruta del Agua - Docentes</h2>
-        </div>
-        <div class="slider-content">
-            <div class="image-slider" id="slider-docentes">
-                <div class="slider-wrapper" id="slider-wrapper-docentes">
-                    @php
-                        $docentesImages = [];
-                        for ($i = 1; $i <= 23; $i++) {
-                            $imagePath = "img/rutas/abancay/rutaaguadocentes/d{$i}.jpg";
-                            if (file_exists(public_path($imagePath))) {
-                                $docentesImages[] = $imagePath;
-                            }
-                        }
-                    @endphp
-
-                    @foreach ($docentesImages as $index => $image)
-                        <div class="slide">
-                            <img src="{{ asset($image) }}" alt="Ruta del Agua Docentes {{ $index + 1 }}"
-                                loading="lazy">
-                            <div class="slide-overlay">
-                                <div class="slide-title">Etapa {{ $index + 1 }} - Docentes</div>
-                                <div class="slide-description">Capacitación docente sobre gestión del agua y
-                                    metodologías de enseñanza ambiental.</div>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-
-                @if (count($docentesImages) > 1)
-                    <button class="slider-controls prev-btn" onclick="moveSlider('docentes', -1)">‹</button>
-                    <button class="slider-controls next-btn" onclick="moveSlider('docentes', 1)">›</button>
-                @endif
-            </div>
-
-            @if (count($docentesImages) > 1)
-                <div class="slider-dots" id="dots-docentes">
-                    @for ($i = 0; $i < count($docentesImages); $i++)
-                        <span class="dot {{ $i === 0 ? 'active' : '' }}"
-                            onclick="goToSlide('docentes', {{ $i }})"></span>
-                    @endfor
-                </div>
-            @endif
-
-            {{-- <div class="slider-info">
-                <strong>{{ count($docentesImages) }}</strong> imágenes disponibles del recorrido con docentes
-            </div> --}}
-        </div>
-    </div>
+    @endforeach
 
 </div>
 
@@ -455,15 +365,16 @@
 <script>
     // Estado de los sliders
     const sliders = {
-        alumnos: {
-            currentSlide: 0,
-            totalSlides: {{ count($alumnosImages) }}
-        },
-        docentes: {
-            currentSlide: 0,
-            totalSlides: {{ count($docentesImages) }}
-        }
+        @foreach ($galerias as $galeria)
+            {{ $galeria->id }}: { currentSlide: 0, totalSlides: {{ $galeria->fotos->count() }} },
+        @endforeach
     };
+
+    function moveAll(direction) {
+        Object.keys(sliders).forEach(name => {
+            if (sliders[name].totalSlides > 1) moveSlider(name, direction);
+        });
+    }
 
     function moveSlider(sliderName, direction) {
         const slider = sliders[sliderName];
@@ -501,31 +412,19 @@
     }
 
     // Auto-slide cada 5 segundos
-    setInterval(() => {
-        if (sliders.alumnos.totalSlides > 1) {
-            moveSlider('alumnos', 1);
-        }
-        if (sliders.docentes.totalSlides > 1) {
-            moveSlider('docentes', 1);
-        }
-    }, 5000);
+    setInterval(() => moveAll(1), 5000);
 
     // Navegación con teclado
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'ArrowLeft') {
-            moveSlider('alumnos', -1);
-            moveSlider('docentes', -1);
-        } else if (e.key === 'ArrowRight') {
-            moveSlider('alumnos', 1);
-            moveSlider('docentes', 1);
-        }
+        if (e.key === 'ArrowLeft') moveAll(-1);
+        else if (e.key === 'ArrowRight') moveAll(1);
     });
 
     // Touch/swipe support
     let touchStartX = 0;
     let touchEndX = 0;
 
-    ['alumnos', 'docentes'].forEach(sliderName => {
+    Object.keys(sliders).forEach(sliderName => {
         const slider = document.getElementById(`slider-${sliderName}`);
 
         slider.addEventListener('touchstart', (e) => {
